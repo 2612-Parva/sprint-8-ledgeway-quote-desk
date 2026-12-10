@@ -118,7 +118,7 @@ function money(value) {
 
 function isWaiting(quote) {
   const status = normalizeText(quote.status).toLowerCase();
-  return !normalizeText(quote.quote_sent) && (status.includes("waiting") || status === "no quote" || !status);
+  return !normalizeText(quote.quote_sent) && (status.includes("waiting") || !status);
 }
 
 function isOverdue(quote) {
