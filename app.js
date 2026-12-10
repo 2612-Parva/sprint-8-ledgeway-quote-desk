@@ -13,19 +13,32 @@ const PRICE_HELPERS = [
   { label: "Service call / hr", each: 135 },
 ];
 
+const LIMITS = {
+  customer: 80,
+  phone: 30,
+  email: 120,
+  address: 140,
+  jobType: 80,
+  job: 600,
+  notes: 1000,
+  promise: 500,
+  amount: 500000,
+  quantity: 100,
+};
+
 const viewMeta = {
   overview: {
     title: "Spring readiness",
     eyebrow: "Joanne",
     lede: "See waiting and overdue quotes before the heat-pump rush. This is the number-and-timing picture, not a polished proposal.",
-    who: "Joanne Reid",
+    who: "Joanne Pike",
     role: "Owner",
   },
   wes: {
     title: "Office desk",
     eyebrow: "Wes",
     lede: "Answer chases with Tom’s ownership and planned day. Update quote-out, amount, and won/lost without retyping the whole request.",
-    who: "Wes",
+    who: "Wes Arsenault",
     role: "Office manager",
   },
   tom: {
@@ -75,6 +88,74 @@ function normalizeText(value) {
   return String(value ?? "").trim();
 }
 
+function compactText(value) {
+  return normalizeText(value).replace(/\s+/g, " ");
+}
+
+function comparableText(value) {
+  return compactText(value).toLowerCase().replace(/[.,#]/g, "");
+}
+
+function phoneDigits(value) {
+  return String(value ?? "").replace(/\D/g, "");
+}
+
+function requireText(label, value, min, max) {
+  const text = compactText(value);
+  if (text.length < min) throw new Error(`${label} must be at least ${min} characters.`);
+  if (text.length > max) throw new Error(`${label} must be ${max} characters or fewer.`);
+  return text;
+}
+
+function optionalText(label, value, max) {
+  const text = compactText(value);
+  if (text.length > max) throw new Error(`${label} must be ${max} characters or fewer.`);
+  return text;
+}
+
+function validPhone(value) {
+  const text = compactText(value);
+  const digits = phoneDigits(text);
+  if (digits.length !== 10) throw new Error("Phone must contain exactly 10 digits.");
+  return text;
+}
+
+function validEmail(value) {
+  const text = compactText(value);
+  if (!text) return "";
+  if (text.length > LIMITS.email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(text)) {
+    throw new Error("Enter a valid email address.");
+  }
+  return text;
+}
+
+function validAmount(value) {
+  const text = normalizeText(value).replace(/[$,\s]/g, "");
+  const amount = Number(text);
+  if (!/^\d+(\.\d{1,2})?$/.test(text) || !Number.isFinite(amount) || amount <= 0 || amount > LIMITS.amount) {
+    throw new Error(`Amount must be between $0.01 and $${LIMITS.amount.toLocaleString("en-CA")}.`);
+  }
+  return String(amount);
+}
+
+function inferQuantity(job) {
+  const match = normalizeText(job).match(
+    /\b(\d{1,2})\s+(?:pot\s*lights?|lights?|outlets?|switches?|fixtures?|pendants?|alarms?|smoke detectors?|gfcis?)\b/i
+  );
+  const quantity = Number(match?.[1] || 1);
+  return Math.min(LIMITS.quantity, Math.max(1, quantity));
+}
+
+function isFutureDate(value) {
+  const date = parseDate(value);
+  return date ? daysBetween(new Date(), date) > 0 : false;
+}
+
+function isPastDate(value) {
+  const date = parseDate(value);
+  return date ? daysBetween(date, new Date()) > 0 : false;
+}
+
 function parseDate(value) {
   if (!value) return null;
   if (value instanceof Date) return Number.isNaN(value.getTime()) ? null : value;
@@ -114,6 +195,10 @@ function isWaiting(quote) {
   return !normalizeText(quote.quote_sent) && (status.includes("waiting") || !status);
 }
 
+function isChasing(quote) {
+  return isWaiting(quote) && normalizeText(quote.chase_flag).toLowerCase() === "chasing";
+}
+
 function isOverdue(quote) {
   if (!isWaiting(quote) && normalizeText(quote.quote_sent)) return false;
   if (!isWaiting(quote)) return false;
@@ -121,10 +206,15 @@ function isOverdue(quote) {
   return days != null && days > 2;
 }
 
+function isPlanOverdue(quote) {
+  return isWaiting(quote) && normalizeText(quote.tom_plan_date) && isPastDate(quote.tom_plan_date);
+}
+
 function needsAttention(quote) {
   return (
-    normalizeText(quote.chase_flag).toLowerCase() === "chasing" ||
+    isChasing(quote) ||
     isOverdue(quote) ||
+    isPlanOverdue(quote) ||
     (isWaiting(quote) && !normalizeText(quote.tom_plan_date)) ||
     (isWaiting(quote) && !normalizeText(quote.tom_has_it))
   );
@@ -185,19 +275,37 @@ function nextQuoteId() {
     const match = String(quote.id).match(/(\d+)/);
     if (match) max = Math.max(max, Number(match[1]));
   }
-  return `Q-${String(max + 1).padStart(3, "0")}`;
+  const random = Array.from(crypto.getRandomValues(new Uint8Array(2)), (byte) => byte.toString(16).padStart(2, "0"))
+    .join("")
+    .toUpperCase();
+  return `Q-${String(max + 1).padStart(3, "0")}-${random}`;
+}
+
+function findActiveDuplicate(candidate) {
+  const phone = phoneDigits(candidate.phone);
+  const address = comparableText(candidate.address);
+  const job = comparableText(candidate.job);
+  return state.quotes.find(
+    (quote) =>
+      isWaiting(quote) &&
+      phoneDigits(quote.phone) === phone &&
+      comparableText(quote.address) === address &&
+      comparableText(quote.job) === job
+  );
 }
 
 function metrics() {
   const waiting = state.quotes.filter(isWaiting);
   const overdue = waiting.filter(isOverdue);
-  const chasing = state.quotes.filter((q) => normalizeText(q.chase_flag).toLowerCase() === "chasing");
+  const chasing = state.quotes.filter(isChasing);
   const noPlan = waiting.filter((q) => !normalizeText(q.tom_plan_date));
+  const missedPlan = waiting.filter(isPlanOverdue);
   return {
     waiting: waiting.length,
     overdue: overdue.length,
     chasing: chasing.length,
     noPlan: noPlan.length,
+    missedPlan: missedPlan.length,
   };
 }
 
@@ -360,12 +468,13 @@ function subscribeToDatabase() {
 
 function statusBadge(quote) {
   const status = normalizeText(quote.status).toLowerCase();
-  if (normalizeText(quote.chase_flag).toLowerCase() === "chasing") return `<span class="badge red">Chasing</span>`;
-  if (isOverdue(quote)) return `<span class="badge amber">Over 2 days</span>`;
   if (status === "won") return `<span class="badge green">Won</span>`;
   if (status === "lost") return `<span class="badge red">Lost</span>`;
+  if (normalizeText(quote.quote_sent)) return `<span class="badge blue">Quote out</span>`;
+  if (normalizeText(quote.chase_flag).toLowerCase() === "chasing") return `<span class="badge red">Chasing</span>`;
+  if (isPlanOverdue(quote)) return `<span class="badge red">Plan day missed</span>`;
+  if (isOverdue(quote)) return `<span class="badge amber">Over 2 days</span>`;
   if (status.includes("waiting for quote") || isWaiting(quote)) return `<span class="badge amber">Waiting quote</span>`;
-  if (status === "waiting") return `<span class="badge blue">Quote out</span>`;
   return `<span class="badge grey">${escapeHtml(quote.status || "Open")}</span>`;
 }
 
@@ -374,7 +483,7 @@ function filteredQuotes() {
   return state.quotes.filter((quote) => {
     if (state.statusFilter === "attention" && !needsAttention(quote)) return false;
     if (state.statusFilter === "waiting" && !isWaiting(quote)) return false;
-    if (state.statusFilter === "chasing" && normalizeText(quote.chase_flag).toLowerCase() !== "chasing") return false;
+    if (state.statusFilter === "chasing" && !isChasing(quote)) return false;
     if (state.statusFilter === "sent" && !normalizeText(quote.quote_sent)) return false;
     if (!q) return true;
     const hay = [quote.id, quote.customer, quote.address, quote.phone, quote.job, quote.notes, quote.status]
@@ -480,7 +589,7 @@ function navButton(view, label, badge) {
 function renderOverview() {
   const m = metrics();
   const stuck = state.quotes
-    .filter((q) => isWaiting(q) || normalizeText(q.chase_flag).toLowerCase() === "chasing")
+    .filter((q) => isWaiting(q) || isChasing(q))
     .sort((a, b) => String(a.received).localeCompare(String(b.received)))
     .slice(0, 12);
   renderShell(`
@@ -488,7 +597,7 @@ function renderOverview() {
       <div class="panel metric"><span>Waiting for quote</span><strong>${m.waiting}</strong><em>Still no quote_sent</em></div>
       <div class="panel metric"><span>Over 2 days</span><strong>${m.overdue}</strong><em>Misses Joanne’s timing goal</em></div>
       <div class="panel metric"><span>Chasing</span><strong>${m.chasing}</strong><em>Customer called back</em></div>
-      <div class="panel metric"><span>No Tom plan day</span><strong>${m.noPlan}</strong><em>Wes cannot promise a day</em></div>
+      <div class="panel metric"><span>Timing problems</span><strong>${m.noPlan + m.missedPlan}</strong><em>${m.noPlan} missing · ${m.missedPlan} missed</em></div>
     </div>
     <div class="grid-2">
       <section class="panel panel-pad">
@@ -505,7 +614,11 @@ function renderOverview() {
                         (q) => `<tr>
                     <td><strong>${escapeHtml(q.customer)}</strong><br /><span>${escapeHtml(q.address)}</span><br /><span>${escapeHtml(q.job)}</span></td>
                     <td>${daysBetween(q.received) ?? "—"}d<br /><span>${escapeHtml(formatShortDate(q.received))}</span></td>
-                    <td>${normalizeText(q.tom_has_it) ? "Has it" : "Not on Tom"}<br /><span>${normalizeText(q.tom_plan_date) ? formatShortDate(q.tom_plan_date) : "No plan day"}</span></td>
+                    <td>${normalizeText(q.tom_has_it) ? "Has it" : "Not on Tom"}<br /><span>${
+                      normalizeText(q.tom_plan_date)
+                        ? `${isPlanOverdue(q) ? "Missed " : ""}${formatShortDate(q.tom_plan_date)}`
+                        : "No plan day"
+                    }</span></td>
                     <td>${statusBadge(q)}</td>
                   </tr>`
                       )
@@ -522,12 +635,17 @@ function renderOverview() {
         <div class="notice">Cannot stop March–May heat-pump volume from piling up.</div>
         <div class="notice ok">Can track ownership, plan a day, draft a number, and show customers timing so jobs are not quiet for ~9 days.</div>
         <div class="notice blue">Set prices for others, auto-texts, and site photos still need Joanne’s approval before going live.</div>
+        ${
+          state.canEdit
+            ? `<div class="row-actions" style="margin-top:8px"><button class="button secondary" type="button" data-action="reset">Restore practice baseline</button></div>`
+            : ""
+        }
       </section>
     </div>`);
 }
 
 function renderWes() {
-  const chasing = state.quotes.filter((q) => normalizeText(q.chase_flag).toLowerCase() === "chasing");
+  const chasing = state.quotes.filter(isChasing);
   const rows = filteredQuotes();
   renderShell(`
     ${
@@ -541,7 +659,11 @@ function renderWes() {
               (q) => `<div class="panel panel-pad" style="background:var(--red-soft)">
               <strong>${escapeHtml(q.customer)}</strong> · ${escapeHtml(q.address)} · ${escapeHtml(q.phone || "no phone")}
               <div>${escapeHtml(q.job)}</div>
-              <div style="margin-top:8px">Tom ${normalizeText(q.tom_has_it) ? "has it" : "missing"} · plan ${normalizeText(q.tom_plan_date) ? formatShortDate(q.tom_plan_date) : "none yet"}</div>
+              <div style="margin-top:8px">Tom ${normalizeText(q.tom_has_it) ? "has it" : "missing"} · plan ${
+                normalizeText(q.tom_plan_date)
+                  ? `${isPlanOverdue(q) ? "missed " : ""}${formatShortDate(q.tom_plan_date)}`
+                  : "none yet"
+              }</div>
               <div class="row-actions" style="margin-top:10px">
                 <button class="small-button" type="button" data-action="wes-chase" data-id="${escapeHtml(q.id)}">Answer chase</button>
                 <button class="small-button secondary" type="button" data-action="open-quote" data-id="${escapeHtml(q.id)}">Open</button>
@@ -575,7 +697,11 @@ function renderWes() {
                       (q) => `<tr>
                   <td><strong>${escapeHtml(q.customer)}</strong><br />${escapeHtml(q.address)}<br /><span>${escapeHtml(q.channel)} · ${escapeHtml(q.id)}</span></td>
                   <td>${escapeHtml(formatShortDate(q.received))}<br /><span>${daysBetween(q.received) ?? "—"}d</span></td>
-                  <td>${normalizeText(q.tom_has_it) ? "Has it" : "—"}<br /><span>${normalizeText(q.tom_plan_date) ? formatShortDate(q.tom_plan_date) : "No day"}</span></td>
+                  <td>${normalizeText(q.tom_has_it) ? "Has it" : "—"}<br /><span>${
+                    normalizeText(q.tom_plan_date)
+                      ? `${isPlanOverdue(q) ? "Missed " : ""}${formatShortDate(q.tom_plan_date)}`
+                      : "No day"
+                  }</span></td>
                   <td>${escapeHtml(money(q.quote_amount))}<br /><span>${normalizeText(q.quote_sent) ? formatShortDate(q.quote_sent) : "Not sent"}</span></td>
                   <td>${statusBadge(q)}</td>
                   <td><button class="small-button" type="button" data-action="open-quote" data-id="${escapeHtml(q.id)}">Open</button></td>
@@ -619,7 +745,11 @@ function renderTom() {
                   </div>
                   <div style="text-align:right">
                     <div>${daysBetween(q.received) ?? "—"} days waiting</div>
-                    <div>Plan ${normalizeText(q.tom_plan_date) ? formatShortDate(q.tom_plan_date) : "—"}</div>
+                    <div>Plan ${
+                      normalizeText(q.tom_plan_date)
+                        ? `${isPlanOverdue(q) ? "missed " : ""}${formatShortDate(q.tom_plan_date)}`
+                        : "—"
+                    }</div>
                   </div>
                 </div>
                 <div class="row-actions" style="margin-top:12px">
@@ -652,9 +782,9 @@ function renderCustomer() {
         <h2>Request a quote</h2>
         <p>Simulated website form. Creates a shared row Wes and Tom can see on another device.</p>
         <form id="customer-request" class="form-grid" style="margin-top:14px">
-          <label>Name<input name="customer" required placeholder="Your name" /></label>
-          <label>Phone<input name="phone" required placeholder="902-555-0100" /></label>
-          <label class="full">Address<input name="address" required placeholder="Street address" /></label>
+          <label>Name<input name="customer" required minlength="2" maxlength="${LIMITS.customer}" autocomplete="name" placeholder="Your name" /></label>
+          <label>Phone<input name="phone" required maxlength="${LIMITS.phone}" inputmode="tel" autocomplete="tel" placeholder="902-555-0100" /></label>
+          <label class="full">Address<input name="address" required minlength="5" maxlength="${LIMITS.address}" autocomplete="street-address" placeholder="Street address" /></label>
           <label>Job type
             <select name="job_type">
               <option>pot lights</option>
@@ -667,8 +797,8 @@ function renderCustomer() {
               <option>other</option>
             </select>
           </label>
-          <label>Email<input name="email" type="email" placeholder="optional" /></label>
-          <label class="full">What do you need?<textarea name="job" required placeholder="Short description"></textarea></label>
+          <label>Email<input name="email" type="email" maxlength="${LIMITS.email}" autocomplete="email" placeholder="optional" /></label>
+          <label class="full">What do you need?<textarea name="job" required minlength="5" maxlength="${LIMITS.job}" placeholder="Short description"></textarea></label>
           <div class="full row-actions">
             <button class="button" type="submit" ${state.canEdit ? "" : "disabled"}>Submit request</button>
             ${state.canEdit ? "" : `<span class="access-pill">Private link needed to submit</span>`}
@@ -677,15 +807,17 @@ function renderCustomer() {
       </section>
       <section class="panel panel-pad">
         <h2>Check number + timing</h2>
-        <p>Look up by phone or address. Customers need a number and a day, not polish.</p>
+        <p>Use the full phone number or exact street address so the right request is shown.</p>
         <form id="customer-lookup" class="stack" style="margin-top:14px">
-          <label>Phone or address<input name="query" required placeholder="902-555-0173 or Sumac" /></label>
+          <label>Phone or address<input name="query" required minlength="5" maxlength="${LIMITS.address}" placeholder="902-555-0173 or 88 Sumac Lane" /></label>
           <button class="button secondary" type="submit">Look up</button>
         </form>
         <div style="margin-top:16px">
           ${
-            result
-              ? `<div class="notice ${normalizeText(result.quote_sent) ? "ok" : "blue"}">
+            result?._message
+              ? `<div class="notice ${result._error ? "danger" : "blue"}">${escapeHtml(result._message)}</div>`
+              : result
+                ? `<div class="notice ${normalizeText(result.quote_sent) ? "ok" : "blue"}">
                 <strong>${escapeHtml(result.customer)}</strong> · ${escapeHtml(result.address)}<br />
                 ${escapeHtml(result.job)}<br /><br />
                 ${
@@ -702,8 +834,8 @@ function renderCustomer() {
                     ? `<br />Promise on file: ${escapeHtml(result.customer_promise)}`
                     : ""
                 }
-              </div>`
-              : `<div class="notice">No lookup yet.</div>`
+                </div>`
+                : `<div class="notice">No lookup yet.</div>`
           }
         </div>
       </section>
@@ -728,8 +860,15 @@ function renderApp() {
 function bindShellEvents() {
   document.querySelectorAll("[data-view]").forEach((button) => {
     button.addEventListener("click", () => {
+      state.formDirty = false;
+      state.deferredRender = false;
       state.activeView = button.getAttribute("data-view");
       renderApp();
+    });
+  });
+  document.querySelectorAll("form input, form textarea, form select").forEach((input) => {
+    input.addEventListener("input", () => {
+      state.formDirty = true;
     });
   });
   document.querySelectorAll("[data-input]").forEach((input) => {
@@ -749,8 +888,8 @@ function bindShellEvents() {
 
 async function handleAction(action, id) {
   try {
-    if (action === "seed") return seedFromFile();
-    if (action === "reset") return resetFromFile();
+    if (action === "seed") return await seedFromFile();
+    if (action === "reset") return await resetFromFile();
     if (action === "open-quote") return openQuoteEditor(id);
     if (action === "wes-chase") return openChaseModal(id);
     if (action === "tom-draft") return openDraftModal(id);
@@ -780,7 +919,7 @@ function openChaseModal(id) {
         <div><strong>${escapeHtml(quote.customer)}</strong> · ${escapeHtml(quote.phone || "no phone")}<br />${escapeHtml(quote.job)}</div>
         <div class="notice ${plan ? "ok" : "danger"}">Tom ${normalizeText(quote.tom_has_it) ? "has it" : "may not have it yet"} · plan day ${plan ? formatShortDate(plan) : "missing"}</div>
         <label class="full">What Wes tells the customer
-          <textarea id="chase-promise">${escapeHtml(quote.customer_promise || promise)}</textarea>
+          <textarea id="chase-promise" required minlength="10" maxlength="${LIMITS.promise}">${escapeHtml(quote.customer_promise || promise)}</textarea>
         </label>
       </div>
       <div class="modal-foot">
@@ -791,14 +930,29 @@ function openChaseModal(id) {
   document.querySelector("[data-close]")?.addEventListener("click", closeModal);
   document.querySelectorAll("[data-close]").forEach((el) => el.addEventListener("click", closeModal));
   document.querySelector("#save-chase")?.addEventListener("click", async () => {
-    quote.customer_promise = document.querySelector("#chase-promise").value.trim();
-    quote.promised_by = "Wes";
-    quote.chase_flag = quote.customer_promise ? "promised" : quote.chase_flag;
-    quote.notes = [quote.notes, "Chase answered with Tom timing"].filter(Boolean).join(" · ");
-    await saveQuote(quote);
-    closeModal();
-    showToast("Chase answer saved", "Wes can repeat the day with confidence");
-    renderApp();
+    try {
+      if (state.saving) return;
+      const updated = { ...quote };
+      updated.customer_promise = requireText(
+        "Customer promise",
+        document.querySelector("#chase-promise").value,
+        10,
+        LIMITS.promise
+      );
+      updated.promised_by = "Wes";
+      updated.chase_flag = "promised";
+      updated.notes = optionalText(
+        "Notes",
+        [quote.notes, "Chase answered with Tom timing"].filter(Boolean).join(" · "),
+        LIMITS.notes
+      );
+      await saveQuote(updated);
+      closeModal();
+      showToast("Chase answer saved", "Wes can repeat the day with confidence");
+      renderApp();
+    } catch (error) {
+      showToast("Could not save chase", error.message || String(error));
+    }
   });
 }
 
@@ -806,7 +960,7 @@ function openDraftModal(id) {
   const quote = findQuote(id);
   if (!quote) return;
   if (!state.canEdit) return showToast("Private link required");
-  const inferredQuantity = Number(normalizeText(quote.job).match(/\b(\d+)\b/)?.[1]) || 1;
+  const inferredQuantity = inferQuantity(quote.job);
   openModal(`
     <div class="modal">
       <div class="modal-head"><h2>Draft + mark sent</h2><button class="small-button secondary" type="button" data-close>Close</button></div>
@@ -814,10 +968,10 @@ function openDraftModal(id) {
         <div><strong>${escapeHtml(quote.address)}</strong><br />${escapeHtml(quote.job)} · ${escapeHtml(quote.customer)}</div>
         <div>${PRICE_HELPERS.map((p) => `<button class="price-chip" type="button" data-price="${p.each}">${escapeHtml(p.label)} · $${p.each}</button>`).join("")}</div>
         <label>Quantity
-          <input id="draft-quantity" inputmode="numeric" min="1" type="number" value="${inferredQuantity}" />
+          <input id="draft-quantity" inputmode="numeric" min="1" max="${LIMITS.quantity}" step="1" type="number" value="${inferredQuantity}" />
         </label>
         <label>Amount ($)
-          <input id="draft-amount" inputmode="decimal" value="${escapeHtml(quote.quote_amount || "")}" />
+          <input id="draft-amount" inputmode="decimal" min="0.01" max="${LIMITS.amount}" step="0.01" type="number" required value="${escapeHtml(quote.quote_amount || "")}" />
         </label>
         <label>Quote sent date
           <input id="draft-sent" type="date" value="${escapeHtml(quote.quote_sent || dateInputValue())}" />
@@ -825,7 +979,7 @@ function openDraftModal(id) {
         <label>Tom plan day
           <input id="draft-plan" type="date" value="${escapeHtml(quote.tom_plan_date || dateInputValue())}" />
         </label>
-        <label>Note<textarea id="draft-notes">${escapeHtml(quote.notes || "")}</textarea></label>
+        <label>Note<textarea id="draft-notes" maxlength="${LIMITS.notes}">${escapeHtml(quote.notes || "")}</textarea></label>
       </div>
       <div class="modal-foot">
         <button class="button secondary" type="button" data-close>Cancel</button>
@@ -835,23 +989,44 @@ function openDraftModal(id) {
   document.querySelectorAll("[data-close]").forEach((el) => el.addEventListener("click", closeModal));
   document.querySelectorAll("[data-price]").forEach((chip) => {
     chip.addEventListener("click", () => {
-      const quantity = Math.max(1, Number(document.querySelector("#draft-quantity").value) || 1);
+      const quantity = Math.min(
+        LIMITS.quantity,
+        Math.max(1, Math.floor(Number(document.querySelector("#draft-quantity").value) || 1))
+      );
+      document.querySelector("#draft-quantity").value = quantity;
       document.querySelector("#draft-amount").value = Number(chip.getAttribute("data-price")) * quantity;
     });
   });
   document.querySelector("#save-draft")?.addEventListener("click", async () => {
-    quote.quote_amount = document.querySelector("#draft-amount").value.trim();
-    quote.quote_sent = document.querySelector("#draft-sent").value;
-    quote.tom_plan_date = document.querySelector("#draft-plan").value;
-    quote.tom_has_it = "yes";
-    quote.forwarded_to_tom = quote.forwarded_to_tom || dateInputValue();
-    quote.status = "waiting";
-    quote.notes = document.querySelector("#draft-notes").value.trim();
-    if (normalizeText(quote.chase_flag).toLowerCase() === "chasing") quote.chase_flag = "quoted";
-    await saveQuote(quote);
-    closeModal();
-    showToast("Quote marked sent", `${quote.id} · ${money(quote.quote_amount)}`);
-    renderApp();
+    try {
+      if (state.saving) return;
+      const updated = { ...quote };
+      const quantity = Number(document.querySelector("#draft-quantity").value);
+      if (!Number.isInteger(quantity) || quantity < 1 || quantity > LIMITS.quantity) {
+        throw new Error(`Quantity must be a whole number from 1 to ${LIMITS.quantity}.`);
+      }
+      updated.quote_amount = validAmount(document.querySelector("#draft-amount").value);
+      updated.quote_sent = document.querySelector("#draft-sent").value;
+      if (!parseDate(updated.quote_sent)) throw new Error("Choose the date the quote was sent.");
+      if (isFutureDate(updated.quote_sent)) throw new Error("Quote sent date cannot be in the future.");
+      if (daysBetween(quote.received, updated.quote_sent) < 0) {
+        throw new Error("Quote sent date cannot be before the request was received.");
+      }
+      updated.tom_plan_date = document.querySelector("#draft-plan").value;
+      updated.tom_has_it = "yes";
+      updated.forwarded_to_tom = updated.forwarded_to_tom || dateInputValue();
+      updated.status = "waiting";
+      updated.notes = optionalText("Notes", document.querySelector("#draft-notes").value, LIMITS.notes);
+      if (["chasing", "promised"].includes(normalizeText(updated.chase_flag).toLowerCase())) {
+        updated.chase_flag = "quoted";
+      }
+      await saveQuote(updated);
+      closeModal();
+      showToast("Quote marked sent", `${updated.id} · ${money(updated.quote_amount)}`);
+      renderApp();
+    } catch (error) {
+      showToast("Could not mark quote sent", error.message || String(error));
+    }
   });
 }
 
@@ -865,7 +1040,9 @@ function openPlanModal(id) {
       <div class="modal-body stack">
         <div>${escapeHtml(quote.customer)} · ${escapeHtml(quote.address)}</div>
         <label>When will you get to this quote?
-          <input id="plan-date" type="date" value="${escapeHtml(quote.tom_plan_date || dateInputValue())}" />
+          <input id="plan-date" type="date" min="${dateInputValue()}" required value="${escapeHtml(
+            isPlanOverdue(quote) ? dateInputValue() : quote.tom_plan_date || dateInputValue()
+          )}" />
         </label>
       </div>
       <div class="modal-foot">
@@ -875,13 +1052,23 @@ function openPlanModal(id) {
     </div>`);
   document.querySelectorAll("[data-close]").forEach((el) => el.addEventListener("click", closeModal));
   document.querySelector("#save-plan")?.addEventListener("click", async () => {
-    quote.tom_plan_date = document.querySelector("#plan-date").value;
-    quote.tom_has_it = "yes";
-    quote.forwarded_to_tom = quote.forwarded_to_tom || dateInputValue();
-    await saveQuote(quote);
-    closeModal();
-    showToast("Plan day saved", "Wes can see timing on the shared list");
-    renderApp();
+    try {
+      if (state.saving) return;
+      const planDate = document.querySelector("#plan-date").value;
+      if (!parseDate(planDate) || isPastDate(planDate)) throw new Error("Plan day must be today or later.");
+      const updated = {
+        ...quote,
+        tom_plan_date: planDate,
+        tom_has_it: "yes",
+        forwarded_to_tom: quote.forwarded_to_tom || dateInputValue(),
+      };
+      await saveQuote(updated);
+      closeModal();
+      showToast("Plan day saved", "Wes can see timing on the shared list");
+      renderApp();
+    } catch (error) {
+      showToast("Could not save plan day", error.message || String(error));
+    }
   });
 }
 
@@ -892,12 +1079,12 @@ function openLogTextModal() {
       <div class="modal-head"><h2>Log text to Tom</h2><button class="small-button secondary" type="button" data-close>Close</button></div>
       <div class="modal-body">
         <form id="log-text-form" class="form-grid">
-          <label>Customer<input name="customer" required /></label>
-          <label>Phone<input name="phone" required /></label>
-          <label class="full">Address<input name="address" required /></label>
-          <label>Job type<input name="job_type" value="smoke and CO alarms" /></label>
-          <label>Plan day<input name="tom_plan_date" type="date" value="${dateInputValue()}" required /></label>
-          <label class="full">Job<textarea name="job" required placeholder="What they texted"></textarea></label>
+          <label>Customer<input name="customer" required minlength="2" maxlength="${LIMITS.customer}" /></label>
+          <label>Phone<input name="phone" required maxlength="${LIMITS.phone}" inputmode="tel" /></label>
+          <label class="full">Address<input name="address" required minlength="5" maxlength="${LIMITS.address}" /></label>
+          <label>Job type<input name="job_type" required maxlength="${LIMITS.jobType}" value="smoke and CO alarms" /></label>
+          <label>Plan day<input name="tom_plan_date" type="date" min="${dateInputValue()}" value="${dateInputValue()}" required /></label>
+          <label class="full">Job<textarea name="job" required minlength="5" maxlength="${LIMITS.job}" placeholder="What they texted"></textarea></label>
         </form>
       </div>
       <div class="modal-foot">
@@ -908,27 +1095,36 @@ function openLogTextModal() {
   document.querySelectorAll("[data-close]").forEach((el) => el.addEventListener("click", closeModal));
   document.querySelector("#log-text-form")?.addEventListener("submit", async (event) => {
     event.preventDefault();
-    const form = new FormData(event.target);
-    const quote = normalizeQuote({
-      id: nextQuoteId(),
-      received: new Date().toISOString(),
-      channel: "text to Tom",
-      customer: form.get("customer"),
-      phone: form.get("phone"),
-      address: form.get("address"),
-      job_type: form.get("job_type"),
-      job: form.get("job"),
-      forwarded_to_tom: dateInputValue(),
-      status: "waiting for quote",
-      tom_has_it: "yes",
-      tom_plan_date: form.get("tom_plan_date"),
-      notes: "Logged from Tom so Wes can see it",
-    });
-    await saveQuote(quote);
-    closeModal();
-    showToast("Text logged", `${quote.id} now visible to Wes`);
-    state.activeView = "wes";
-    renderApp();
+    try {
+      if (state.saving) return;
+      const form = new FormData(event.target);
+      const planDate = String(form.get("tom_plan_date") || "");
+      if (!parseDate(planDate) || isPastDate(planDate)) throw new Error("Plan day must be today or later.");
+      const quote = normalizeQuote({
+        id: nextQuoteId(),
+        received: new Date().toISOString(),
+        channel: "text to Tom",
+        customer: requireText("Customer", form.get("customer"), 2, LIMITS.customer),
+        phone: validPhone(form.get("phone")),
+        address: requireText("Address", form.get("address"), 5, LIMITS.address),
+        job_type: requireText("Job type", form.get("job_type"), 2, LIMITS.jobType),
+        job: requireText("Job", form.get("job"), 5, LIMITS.job),
+        forwarded_to_tom: dateInputValue(),
+        status: "waiting for quote",
+        tom_has_it: "yes",
+        tom_plan_date: planDate,
+        notes: "Logged from Tom so Wes can see it",
+      });
+      const duplicate = findActiveDuplicate(quote);
+      if (duplicate) throw new Error(`This request already appears as ${duplicate.id}.`);
+      await saveQuote(quote);
+      closeModal();
+      showToast("Text logged", `${quote.id} now visible to Wes`);
+      state.activeView = "wes";
+      renderApp();
+    } catch (error) {
+      showToast("Could not log text", error.message || String(error));
+    }
   });
 }
 
@@ -940,10 +1136,10 @@ function openQuoteEditor(id) {
       <div class="modal-head"><h2>${escapeHtml(quote.id)}</h2><button class="small-button secondary" type="button" data-close>Close</button></div>
       <div class="modal-body">
         <form id="quote-edit" class="form-grid">
-          <label>Customer<input name="customer" value="${escapeHtml(quote.customer)}" /></label>
-          <label>Phone<input name="phone" value="${escapeHtml(quote.phone)}" /></label>
-          <label class="full">Address<input name="address" value="${escapeHtml(quote.address)}" /></label>
-          <label class="full">Job<textarea name="job">${escapeHtml(quote.job)}</textarea></label>
+          <label>Customer<input name="customer" required minlength="2" maxlength="${LIMITS.customer}" value="${escapeHtml(quote.customer)}" /></label>
+          <label>Phone<input name="phone" required maxlength="${LIMITS.phone}" inputmode="tel" value="${escapeHtml(quote.phone)}" /></label>
+          <label class="full">Address<input name="address" required minlength="5" maxlength="${LIMITS.address}" value="${escapeHtml(quote.address)}" /></label>
+          <label class="full">Job<textarea name="job" required minlength="5" maxlength="${LIMITS.job}">${escapeHtml(quote.job)}</textarea></label>
           <label>Tom has it
             <select name="tom_has_it">
               <option value="" ${!quote.tom_has_it ? "selected" : ""}>No</option>
@@ -952,7 +1148,7 @@ function openQuoteEditor(id) {
           </label>
           <label>Tom plan day<input name="tom_plan_date" type="date" value="${escapeHtml(quote.tom_plan_date)}" /></label>
           <label>Quote sent<input name="quote_sent" type="date" value="${escapeHtml(quote.quote_sent)}" /></label>
-          <label>Amount<input name="quote_amount" value="${escapeHtml(quote.quote_amount)}" /></label>
+          <label>Amount<input name="quote_amount" inputmode="decimal" min="0.01" max="${LIMITS.amount}" step="0.01" type="number" value="${escapeHtml(quote.quote_amount)}" /></label>
           <label>Status
             <select name="status">
               ${["waiting for quote", "waiting", "won", "lost", "no quote"].map((s) => `<option value="${s}" ${quote.status === s ? "selected" : ""}>${s}</option>`).join("")}
@@ -963,8 +1159,8 @@ function openQuoteEditor(id) {
               ${["", "chasing", "promised", "quoted", "waiting"].map((s) => `<option value="${s}" ${quote.chase_flag === s ? "selected" : ""}>${s || "none"}</option>`).join("")}
             </select>
           </label>
-          <label class="full">Customer promise<textarea name="customer_promise">${escapeHtml(quote.customer_promise)}</textarea></label>
-          <label class="full">Notes<textarea name="notes">${escapeHtml(quote.notes)}</textarea></label>
+          <label class="full">Customer promise<textarea name="customer_promise" maxlength="${LIMITS.promise}">${escapeHtml(quote.customer_promise)}</textarea></label>
+          <label class="full">Notes<textarea name="notes" maxlength="${LIMITS.notes}">${escapeHtml(quote.notes)}</textarea></label>
         </form>
       </div>
       <div class="modal-foot">
@@ -976,54 +1172,119 @@ function openQuoteEditor(id) {
   document.querySelector("#quote-edit")?.addEventListener("submit", async (event) => {
     event.preventDefault();
     if (!state.canEdit) return;
-    const form = new FormData(event.target);
-    for (const key of form.keys()) quote[key] = String(form.get(key) || "");
-    await saveQuote(quote);
-    closeModal();
-    showToast("Saved", quote.id);
-    renderApp();
+    try {
+      if (state.saving) return;
+      const form = new FormData(event.target);
+      const updated = { ...quote };
+      for (const key of form.keys()) updated[key] = String(form.get(key) || "");
+      updated.customer = requireText("Customer", updated.customer, 2, LIMITS.customer);
+      updated.phone = validPhone(updated.phone);
+      updated.address = requireText("Address", updated.address, 5, LIMITS.address);
+      updated.job = requireText("Job", updated.job, 5, LIMITS.job);
+      updated.customer_promise = optionalText("Customer promise", updated.customer_promise, LIMITS.promise);
+      updated.notes = optionalText("Notes", updated.notes, LIMITS.notes);
+      const hasSentDate = Boolean(normalizeText(updated.quote_sent));
+      const hasAmount = Boolean(normalizeText(updated.quote_amount));
+      if (hasSentDate !== hasAmount) throw new Error("Quote sent date and amount must be entered together.");
+      if (hasSentDate) {
+        updated.quote_amount = validAmount(updated.quote_amount);
+        if (isFutureDate(updated.quote_sent)) throw new Error("Quote sent date cannot be in the future.");
+        if (daysBetween(updated.received, updated.quote_sent) < 0) {
+          throw new Error("Quote sent date cannot be before the request was received.");
+        }
+      }
+      if (["waiting", "won", "lost"].includes(updated.status) && !hasSentDate) {
+        throw new Error(`Status "${updated.status}" requires a sent date and amount.`);
+      }
+      if (["waiting for quote", "no quote"].includes(updated.status) && hasSentDate) {
+        throw new Error(`Status "${updated.status}" cannot have a sent quote.`);
+      }
+      if (normalizeText(updated.chase_flag).toLowerCase() === "chasing" && hasSentDate) {
+        throw new Error("A sent quote cannot still be marked chasing. Use promised or quoted.");
+      }
+      if (normalizeText(updated.chase_flag).toLowerCase() === "chasing" && ["won", "lost", "no quote"].includes(updated.status)) {
+        throw new Error("Closed requests cannot stay on chasing.");
+      }
+      if (updated.tom_plan_date && !parseDate(updated.tom_plan_date)) {
+        throw new Error("Tom plan day is not a valid date.");
+      }
+      if (updated.tom_plan_date && daysBetween(updated.received, updated.tom_plan_date) < 0) {
+        throw new Error("Tom plan day cannot be before the request was received.");
+      }
+      await saveQuote(updated);
+      closeModal();
+      showToast("Saved", updated.id);
+      renderApp();
+    } catch (error) {
+      showToast("Could not save request", error.message || String(error));
+    }
   });
 }
 
 async function onCustomerRequest(event) {
   event.preventDefault();
   if (!state.canEdit) return showToast("Private link required");
-  const form = new FormData(event.target);
-  const quote = normalizeQuote({
-    id: nextQuoteId(),
-    received: new Date().toISOString(),
-    channel: "web form",
-    customer: form.get("customer"),
-    phone: form.get("phone"),
-    email: form.get("email"),
-    address: form.get("address"),
-    job_type: form.get("job_type"),
-    job: form.get("job"),
-    status: "waiting for quote",
-    notes: "Submitted on customer form",
-  });
-  await saveQuote(quote);
-  event.target.reset();
-  showToast("Request submitted", `${quote.id} is on the shared list`);
-  state.activeView = "wes";
-  renderApp();
+  try {
+    if (state.saving) return;
+    const form = new FormData(event.target);
+    const quote = normalizeQuote({
+      id: nextQuoteId(),
+      received: new Date().toISOString(),
+      channel: "web form",
+      customer: requireText("Name", form.get("customer"), 2, LIMITS.customer),
+      phone: validPhone(form.get("phone")),
+      email: validEmail(form.get("email")),
+      address: requireText("Address", form.get("address"), 5, LIMITS.address),
+      job_type: requireText("Job type", form.get("job_type"), 2, LIMITS.jobType),
+      job: requireText("Job description", form.get("job"), 5, LIMITS.job),
+      status: "waiting for quote",
+      notes: "Submitted on customer form",
+    });
+    const duplicate = findActiveDuplicate(quote);
+    if (duplicate) throw new Error(`This request is already on the shared list as ${duplicate.id}.`);
+    await saveQuote(quote);
+    event.target.reset();
+    state.formDirty = false;
+    flushDeferredRender();
+    showToast("Request submitted", `${quote.id} is on the shared list for Wes and Tom`);
+    state.lookupResult = {
+      _message: `${quote.id} saved. Wes and Tom can see it on the shared list.`,
+    };
+    renderApp();
+  } catch (error) {
+    showToast("Could not submit request", error.message || String(error));
+  }
 }
 
 function onCustomerLookup(event) {
   event.preventDefault();
-  const query = new FormData(event.target).get("query").toString().trim().toLowerCase();
-  const match = [...state.quotes]
-    .reverse()
-    .find((q) => q.phone.toLowerCase().includes(query) || q.address.toLowerCase().includes(query) || q.customer.toLowerCase().includes(query));
-  state.lookupResult = match || {
-    customer: "No match",
-    address: query,
-    job: "Nothing found in shared records",
-    quote_sent: "",
-    quote_amount: "",
-    tom_plan_date: "",
-    customer_promise: "",
-  };
+  const query = compactText(new FormData(event.target).get("query"));
+  const digits = phoneDigits(query);
+  const isPhoneQuery = !/[a-z]/i.test(query);
+  if ((isPhoneQuery && digits.length !== 10) || (!isPhoneQuery && query.length < 5)) {
+    state.lookupResult = {
+      _error: true,
+      _message: "Enter the full 10-digit phone number or the exact street address.",
+    };
+    state.formDirty = false;
+    return renderApp();
+  }
+  const matches = state.quotes.filter((quote) =>
+    isPhoneQuery
+      ? phoneDigits(quote.phone) === digits
+      : comparableText(quote.address) === comparableText(query)
+  );
+  state.lookupResult =
+    matches.length === 1
+      ? matches[0]
+      : {
+          _error: true,
+          _message:
+            matches.length > 1
+              ? "More than one request matches. Use the full phone number."
+              : "No request matched that full phone number or exact address.",
+        };
+  state.formDirty = false;
   renderApp();
 }
 
