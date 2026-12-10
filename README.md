@@ -1,43 +1,51 @@
-# Ledgeway Quote Desk
+# Sprint 8 — Ledgeway Quote Desk
 
-Shared quote tracking for Ledgeway Electric (Sprint 8). Wes, Tom, customers, and Joanne use one free hosted link. Changes save to a Supabase database and appear on other devices in realtime. No localStorage source of truth. No card. Simulated records only.
+Ledgeway Quote Desk is a shared prototype for tracking electrical quote requests from first contact to quote sent. It gives Wes, Tom, Joanne, and customers a clear view of the same simulated information without relying on one person's spreadsheet or browser.
 
-## Stack (same as Sprint 7)
+## Live prototype
 
-- Plain HTML / CSS / JS
-- Supabase Postgres + realtime
-- GitHub Pages
+[Open the public read-only prototype](https://2612-parva.github.io/sprint-8-ledgeway-quote-desk/)
 
-## Setup
+The private team URL is distributed separately. Anyone with that URL can change the shared demo records, so it should only be posted in the restricted project portal.
 
-1. Create a **new free** Supabase project.
-2. Open **SQL Editor**, paste and run `supabase-setup.sql`.
-3. Open **Project Settings → API**. Copy **Project URL** and **anon public** key into `config.js`.
-4. Enable realtime for table `quotes` if the SQL publication line failed (Database → Replication).
-5. In the SQL editor, replace `REPLACE_WITH_RANDOM_PRIVATE_TOKEN` with a long random token before running the script.
-6. Open the site with `?access=YOUR_PRIVATE_TOKEN` and click **Load Wes sheet seed**.
+## What the prototype demonstrates
 
-Private Friday link example:
+- **Wes:** answer customer chases using Tom's planned date and update quote outcomes.
+- **Tom:** see the active quote pile, draft prices, mark quotes sent, and record requests received by text.
+- **Customer:** submit a simulated request and look up quote timing or amount.
+- **Joanne:** see waiting, overdue, chasing, and unplanned requests in one view.
+- **Shared updates:** changes appear across devices using the same database.
 
-`https://2612-parva.github.io/sprint-8-ledgeway-quote-desk/?access=YOUR_PRIVATE_TOKEN`
+## Sprint 8 question
 
-Do not post the access link publicly. Public Pages URL without `access` stays read-only.
+Can one shared quote desk reduce missed requests and help Ledgeway answer customers before the spring heat-pump rush?
 
-## Local run
+This prototype tests whether clearer ownership, quote timing, and a visible backlog are useful before investing in a production system.
+
+## Demo data and access
+
+- All customer and quote records are simulated.
+- The public link is read-only.
+- The private team link allows changes to the shared demo database.
+- Browser storage is not used as the source of truth.
+- Direct public database writes are blocked.
+
+## Run locally
+
+1. Copy the project files.
+2. Add the Supabase project URL and publishable key to `config.js`.
+3. Run `supabase-setup.sql` in a new Supabase project if a separate demo database is needed.
+4. Start a local server:
 
 ```powershell
 python -m http.server 4173
 ```
 
-Open `http://127.0.0.1:4173/?access=YOUR_PRIVATE_TOKEN`
+Open `http://127.0.0.1:4173/` for the read-only view. Add the separately configured access token only when testing team editing.
 
-## Friday tasks
+## Important limits
 
-See `friday-tasks.md` (6 silent tasks: Wes, Tom×2, Customer×2, Joanne).
-See `one-page-impact-note.md` for ownership, cost, approvals, and limits.
-
-## Limits
-
-- Does not send real email/SMS.
-- Does not connect to live Ledgeway accounts until Joanne approves.
-- Cannot give Tom more weeknight hours or stop spring volume.
+- The prototype does not send real email or SMS messages.
+- It is not connected to Ledgeway's live customer systems.
+- Suggested prices and automated customer messages require Joanne's approval.
+- It supports quote coordination but cannot create more estimating time for Tom.
