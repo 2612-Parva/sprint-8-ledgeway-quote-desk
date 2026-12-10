@@ -631,18 +631,17 @@ function renderOverview() {
           </table>
         </div>
       </section>
-      <section class="panel panel-pad stack">
-        <h2>What this cannot fix</h2>
-        <div class="notice">Cannot give Tom more daytime energy after tools and family.</div>
-        <div class="notice">Cannot stop March–May heat-pump volume from piling up.</div>
-        <div class="notice ok">Can track ownership, plan a day, draft a number, and show customers timing so jobs are not quiet for ~9 days.</div>
-        <div class="notice blue">Set prices for others, auto-texts, and site photos still need Joanne’s approval before going live.</div>
-        ${
-          state.canEdit
-            ? `<div class="row-actions" style="margin-top:8px"><button class="button secondary" type="button" data-action="reset">Restore practice baseline</button></div>`
-            : ""
-        }
-      </section>
+      ${
+        state.canEdit
+          ? `<section class="panel panel-pad stack">
+        <h2>Practice data</h2>
+        <p>Use this before Friday if practice saves changed the shared demo.</p>
+        <div class="row-actions" style="margin-top:12px">
+          <button class="button secondary" type="button" data-action="reset">Restore practice baseline</button>
+        </div>
+      </section>`
+          : ""
+      }
     </div>`);
 }
 
