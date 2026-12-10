@@ -21,3 +21,5 @@ Open the **private** link (`?access=…`). One link, no login. Rishabh plays eac
    Open Joanne view. See waiting / overdue quotes, chase flags, and jobs with no Tom plan date before the heat-pump rush.
 
 Pass bar: at least **2 of 3** in the live demo window (program rule). These six cover the full story for practice and walkthrough.
+
+Before the live demo, open **Friday tasks** from the private link and use **Restore practice baseline**. This removes practice changes and reloads the 85-row simulated starting set.

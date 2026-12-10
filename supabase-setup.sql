@@ -38,6 +38,8 @@ create table if not exists public.demo_access (
   label text default 'friday-edit'
 );
 
+alter table public.demo_access enable row level security;
+
 -- Replace this placeholder in the SQL editor with a long random token.
 -- Never commit the real token to this public repository.
 insert into public.demo_access (token, label)
@@ -121,9 +123,37 @@ begin
 end;
 $$;
 
+create or replace function public.demo_reset_quotes(access_token text)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if not public.demo_has_access(access_token) then
+    raise exception 'Private Friday link required to reset.';
+  end if;
+
+  delete from public.quotes;
+end;
+$$;
+
 grant usage on schema public to anon, authenticated;
 grant select on public.quotes to anon, authenticated;
 grant execute on function public.demo_has_access(text) to anon, authenticated;
 grant execute on function public.demo_save_quote(text, jsonb) to anon, authenticated;
+grant execute on function public.demo_reset_quotes(text) to anon, authenticated;
 
-alter publication supabase_realtime add table public.quotes;
+do $$
+begin
+  if not exists (
+    select 1
+    from pg_publication_tables
+    where pubname = 'supabase_realtime'
+      and schemaname = 'public'
+      and tablename = 'quotes'
+  ) then
+    alter publication supabase_realtime add table public.quotes;
+  end if;
+end;
+$$;

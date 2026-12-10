@@ -295,6 +295,19 @@ async function seedFromFile() {
   renderApp();
 }
 
+async function resetFromFile() {
+  if (!state.canEdit) {
+    showToast("Private link required", "Open the Friday access link to restore practice data.");
+    return;
+  }
+  if (!window.confirm("Restore the 85-row practice baseline? This removes practice changes and extra test requests.")) return;
+  showToast("Restoring baseline…", "Clearing practice changes");
+  const { error } = await database.rpc("demo_reset_quotes", { access_token: DEMO_ACCESS_TOKEN });
+  if (error) throw error;
+  state.quotes = [];
+  await seedFromFile();
+}
+
 function applyRealtimePayload(payload) {
   const incoming = payload.new?.id ? normalizeQuote(payload.new) : null;
   const oldId = String(payload.old?.id || "");
@@ -390,7 +403,7 @@ function renderSetupMissingKeys() {
           1. Organization + project on Free plan<br />
           2. SQL editor → run supabase-setup.sql<br />
           3. Settings → API → copy URL + anon key into config.js<br />
-          4. Reload, open ?access=ledgeway-friday-2026, click Load Wes sheet seed
+          4. Reload with your private ?access= token, then load the Wes sheet seed
         </div>
       </div>
     </main>`;
@@ -720,6 +733,11 @@ function renderTasks() {
     <section class="panel panel-pad">
       <h2>Six silent tasks</h2>
       <p>Use the private access link. One browser link, no setup on Rishabh’s phone.</p>
+      ${
+        state.canEdit
+          ? `<div class="row-actions" style="margin-top:14px"><button class="button secondary" type="button" data-action="reset">Restore practice baseline</button></div>`
+          : ""
+      }
       <div class="stack" style="margin-top:14px">
         ${items
           .map(
@@ -771,6 +789,7 @@ function bindShellEvents() {
 async function handleAction(action, id) {
   try {
     if (action === "seed") return seedFromFile();
+    if (action === "reset") return resetFromFile();
     if (action === "open-quote") return openQuoteEditor(id);
     if (action === "wes-chase") return openChaseModal(id);
     if (action === "tom-draft") return openDraftModal(id);
