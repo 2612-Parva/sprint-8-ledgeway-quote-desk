@@ -1231,7 +1231,7 @@
     "quote_sent": "",
     "quote_amount": "",
     "status": "waiting for quote",
-    "notes": "Practice setup: customer called chasing; Tom confirmed a Friday plan.",
+    "notes": "Practice setup: customer called chasing; Tom confirmed the next plan day.",
     "tom_has_it": "yes",
     "tom_plan_date": "2026-12-11",
     "chase_flag": "chasing",

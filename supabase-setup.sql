@@ -35,7 +35,7 @@ create policy "quotes_public_read"
 
 create table if not exists public.demo_access (
   token text primary key,
-  label text default 'friday-edit'
+  label text default 'team-edit'
 );
 
 alter table public.demo_access enable row level security;
@@ -43,7 +43,7 @@ alter table public.demo_access enable row level security;
 -- Replace this placeholder in the SQL editor with a long random token.
 -- Never commit the real token to this public repository.
 insert into public.demo_access (token, label)
-values ('REPLACE_WITH_RANDOM_PRIVATE_TOKEN', 'friday-edit')
+values ('REPLACE_WITH_RANDOM_PRIVATE_TOKEN', 'team-edit')
 on conflict (token) do nothing;
 
 create or replace function public.demo_has_access(access_token text)
@@ -67,7 +67,7 @@ declare
   saved public.quotes;
 begin
   if not public.demo_has_access(access_token) then
-    raise exception 'Private Friday link required to save.';
+    raise exception 'Private team link required to save.';
   end if;
 
   insert into public.quotes as q (
@@ -133,7 +133,7 @@ declare
   quote_id text;
 begin
   if not public.demo_has_access(access_token) then
-    raise exception 'Private Friday link required to reset.';
+    raise exception 'Private team link required to reset.';
   end if;
 
   for quote_id in select id from public.quotes loop
