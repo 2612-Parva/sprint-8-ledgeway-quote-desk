@@ -42,13 +42,6 @@ const viewMeta = {
     who: "Customer",
     role: "Homeowner",
   },
-  tasks: {
-    title: "Friday silent tasks",
-    eyebrow: "Demo guide",
-    lede: "Six practice tasks across Wes, Tom, customer, and Joanne. Live demo still needs at least 2 of 3 correct.",
-    who: "Builder",
-    role: "Walkthrough",
-  },
 };
 
 const state = {
@@ -259,7 +252,7 @@ async function loadQuotes() {
 }
 
 async function saveQuote(quote) {
-  if (!state.canEdit) throw new Error("Open the private Friday link to make changes.");
+  if (!state.canEdit) throw new Error("Open the private team link to make changes.");
   state.saving = true;
   try {
     const { data, error } = await database.rpc("demo_save_quote", {
@@ -281,7 +274,7 @@ async function saveQuote(quote) {
 
 async function seedFromFile() {
   if (!state.canEdit) {
-    showToast("Private link required", "Open the Friday access link to load the Wes sheet seed.");
+    showToast("Private link required", "Open the private team link to load the Wes sheet seed.");
     return;
   }
   const response = await fetch("quotes-seed.json");
@@ -297,7 +290,7 @@ async function seedFromFile() {
 
 async function resetFromFile() {
   if (!state.canEdit) {
-    showToast("Private link required", "Open the Friday access link to restore practice data.");
+    showToast("Private link required", "Open the private team link to restore practice data.");
     return;
   }
   if (!window.confirm("Restore the 85-row practice baseline? This removes practice changes and extra test requests.")) return;
@@ -434,10 +427,9 @@ function renderShell(content) {
           ${navButton("wes", "Wes desk", m.chasing)}
           ${navButton("tom", "Tom pile", m.waiting)}
           ${navButton("customer", "Customer", "")}
-          ${navButton("tasks", "Friday tasks", "6")}
         </nav>
         <div class="scope-card">
-          <strong>${state.canEdit ? "Private Friday workspace" : "Public read-only"}</strong>
+          <strong>${state.canEdit ? "Private team workspace" : "Public read-only"}</strong>
           <p id="data-state">${escapeHtml(state.sourceLabel)}</p>
         </div>
         <div class="profile">
@@ -720,38 +712,6 @@ function renderCustomer() {
   document.querySelector("#customer-lookup")?.addEventListener("submit", onCustomerLookup);
 }
 
-function renderTasks() {
-  const items = [
-    ["Wes", "Answer Tanya Rafuse chase using Tom’s plan day and save the customer promise."],
-    ["Tom", "Draft a number for a waiting job and mark quote sent today."],
-    ["Tom", "Log a direct text so Wes sees ownership + plan date."],
-    ["Customer", "Submit a new quote request on the form."],
-    ["Customer", "Look up a quoted job and see amount + timing."],
-    ["Joanne", "Open spring readiness and spot overdue / no-plan jobs."],
-  ];
-  renderShell(`
-    <section class="panel panel-pad">
-      <h2>Six silent tasks</h2>
-      <p>Use the private access link. One browser link, no setup on Rishabh’s phone.</p>
-      ${
-        state.canEdit
-          ? `<div class="row-actions" style="margin-top:14px"><button class="button secondary" type="button" data-action="reset">Restore practice baseline</button></div>`
-          : ""
-      }
-      <div class="stack" style="margin-top:14px">
-        ${items
-          .map(
-            ([who, text], i) => `<div class="panel panel-pad">
-            <span class="badge blue">Task ${i + 1}</span>
-            <strong style="display:block;margin-top:8px">${escapeHtml(who)}</strong>
-            <p style="margin:6px 0 0">${escapeHtml(text)}</p>
-          </div>`
-          )
-          .join("")}
-      </div>
-    </section>`);
-}
-
 function renderApp() {
   if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
     renderSetupMissingKeys();
@@ -761,7 +721,8 @@ function renderApp() {
   if (state.activeView === "wes") return renderWes();
   if (state.activeView === "tom") return renderTom();
   if (state.activeView === "customer") return renderCustomer();
-  return renderTasks();
+  state.activeView = "overview";
+  return renderOverview();
 }
 
 function bindShellEvents() {
