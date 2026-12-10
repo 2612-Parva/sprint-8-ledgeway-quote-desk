@@ -129,12 +129,16 @@ language plpgsql
 security definer
 set search_path = public
 as $$
+declare
+  quote_id text;
 begin
   if not public.demo_has_access(access_token) then
     raise exception 'Private Friday link required to reset.';
   end if;
 
-  delete from public.quotes;
+  for quote_id in select id from public.quotes loop
+    delete from public.quotes where id = quote_id;
+  end loop;
 end;
 $$;
 
