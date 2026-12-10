@@ -38,9 +38,10 @@ create table if not exists public.demo_access (
   label text default 'friday-edit'
 );
 
--- Replace this token after you generate your private Friday link token
+-- Replace this placeholder in the SQL editor with a long random token.
+-- Never commit the real token to this public repository.
 insert into public.demo_access (token, label)
-values ('ledgeway-friday-2026', 'friday-edit')
+values ('REPLACE_WITH_RANDOM_PRIVATE_TOKEN', 'friday-edit')
 on conflict (token) do nothing;
 
 create or replace function public.demo_has_access(access_token text)
