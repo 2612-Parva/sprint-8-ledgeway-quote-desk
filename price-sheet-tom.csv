@@ -1,0 +1,24 @@
+job,per,price,note
+"Pot light, new construction, each",each,145,
+"Pot light, retrofit, each",each,185,
+"Standard outlet, add",each,160,
+"GFCI outlet, replace",each,120,
+"Outdoor outlet, add",each,290,
+"Light fixture, swap (customer supplied)",each,110,
+"Smoke/CO alarm, hardwired, each",each,175,
+"Service call, first hour",hour,135,
+"Dimmer switch, swap",each,95,
+"Pendant light, new box",each,,TODO
+"Ceiling fan, new box",each,,TODO
+"EV charger, level 2, under 15 ft",job,,TODO
+"EV charger, level 2, over 15 ft",job,,TODO
+"Panel upgrade, 100A to 200A",job,,TODO
+"Subpanel, garage",job,,TODO
+"Heat pump circuit, under 20 ft",job,,TODO
+"Heat pump circuit, over 20 ft",job,,TODO
+Hot tub hookup,job,,TODO
+Generator transfer switch,job,,TODO
+"Basement, per finished room",room,,TODO
+"Kitchen reno, full",job,,TODO
+"Bathroom fan, new",each,,TODO
+"(started March 2025, Tom)",,,

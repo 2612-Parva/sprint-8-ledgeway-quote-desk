@@ -1,0 +1,85 @@
+req,received,channel,customer,address,phone,email,job_type,job,forwarded_to_tom,quote_sent,quote_amount,status,notes
+Q-001,2026-09-02 11:09,email,Bev Hennigar,139 Marigold Cres,902-555-0149,bev.hennigar@example.com,light fixtures,new dining room fixture,2026-09-03,2026-09-06,600,won,
+Q-002,2026-09-03 14:40,phone,Carla Zwicker,197 Brackley St,902-555-0142,,pot lights,pot lights in the living room,2026-09-05,2026-09-13,1100,won,
+Q-003,2026-09-04 11:55,phone,Erin Gillis,217 Brackley St,902-555-0164,,light fixtures,hang 3 pendant lights over the island,2026-09-04,2026-09-06,500,won,
+Q-004,2026-09-04 12:33,web form,Glenn MacLeod,54 Ferncliff Dr,902-555-0181,glenn.macleod@example.com,outlets and switches,replace switches and add a dimmer,2026-09-05,,,no quote,Customer went elsewhere
+Q-005,2026-09-07 17:02,email,Marcy Jollimore,17 Old Mill Rd,902-555-0116,marcy.jollimore@example.com,pot lights,pot lights in the living room,2026-09-09,2026-09-13,1100,won,
+Q-006,2026-09-08 13:55,email,Nolan Hiltz,231 Seacliff Dr,902-555-0141,nolan.hiltz@example.com,heat pump wiring,circuit for a ducted heat pump,2026-09-09,2026-09-13,1900,won,
+Q-007,2026-09-09 09:33,phone,Walt Dauphinee,112 Seacliff Dr,902-555-0119,,heat pump wiring,circuit for a ducted heat pump,2026-09-11,2026-09-14,2700,won,
+Q-008,2026-09-13 10:33,web form,Owen Grant,149 Wrenfield St,902-555-0180,owen.grant@example.com,pot lights,pot lights in the living room,2026-09-14,2026-09-17,2200,won,
+Q-009,2026-09-13 16:14,web form,Kirk Young,233 Sumac Lane,902-555-0112,kirk.young@example.com,EV charger,level 2 EV charger in the garage,2026-09-13,2026-09-21,3200,lost,Already hired someone
+Q-010,2026-09-13 20:14,email,Fay Rafuse,67 Marigold Cres,902-555-0193,fay.rafuse@example.com,heat pump wiring,wiring for a new heat pump,2026-09-15,2026-09-23,2600,lost,"Hired another company, they came out first"
+Q-011,2026-09-18 19:33,web form,Holly Fader,216 Ridgeback Dr,902-555-0182,holly.fader@example.com,EV charger,level 2 EV charger in the garage,2026-09-19,2026-09-20,3200,won,
+Q-012,2026-09-19 11:55,phone,Jamal Chiasson,102 Kelpie Ct,902-555-0148,,pot lights,8 pot lights in the kitchen,2026-09-21,2026-09-26,2100,lost,Went with someone faster
+Q-013,2026-09-19 19:14,email,Holly Corkum,178 Old Mill Rd,902-555-0197,holly.corkum@example.com,hot tub hookup,hot tub hookup on the deck,2026-09-21,2026-09-27,2000,lost,No reply after the quote
+Q-014,2026-09-22 12:47,web form,Erin Delaney,218 Cobble Hill Rd,902-555-0117,erin.delaney@example.com,light fixtures,exterior lights by the garage,2026-09-23,2026-09-28,900,won,
+Q-015,2026-09-23 10:33,email,Grace Mosher,236 Sumac Lane,902-555-0121,grace.mosher@example.com,smoke and CO alarms,hardwired smoke and CO alarms,2026-09-24,2026-10-04,600,lost,Already hired someone
+Q-016,2026-09-24 10:33,email,Dean Chiasson,109 Ridgeback Dr,902-555-0126,dean.chiasson@example.com,pot lights,8 pot lights in the kitchen,2026-09-25,,,no quote,Customer went elsewhere
+Q-017,2026-09-24 10:40,web form,Marcy Publicover,179 Bayview Terr,902-555-0185,marcy.publicover@example.com,smoke and CO alarms,smoke alarms for a rental unit,2026-09-26,2026-10-05,1150,lost,No reply after the quote
+Q-018,2026-09-25 18:47,email,Karen Jollimore,116 Sumac Lane,902-555-0114,karen.jollimore@example.com,hot tub hookup,hot tub hookup on the deck,2026-09-27,2026-09-27,1600,won,
+Q-019,2026-09-28 09:33,phone,Irene Young,74 Highfield Pk,902-555-0120,,smoke and CO alarms,smoke alarms for a rental unit,2026-09-29,2026-10-04,850,lost,Went with someone faster
+Q-020,2026-09-29 11:47,phone,Marcy Dauphinee,118 Fernhill Ave,902-555-0184,,panel upgrade,"old fuse panel, want it replaced",2026-09-30,2026-10-04,3500,won,
+Q-021,2026-09-29 15:09,email,Olive Corkum,64 Sumac Lane,902-555-0163,olive.corkum@example.com,generator hookup,transfer switch for a generator,2026-09-30,2026-10-04,2900,lost,Decided to wait till spring
+Q-022,2026-09-30 12:33,phone,Joan Mosher,135 Osprey Lane,902-555-0131,,outlets and switches,2 outdoor outlets,2026-09-30,2026-10-05,550,won,
+Q-023,2026-10-01 16:09,web form,Pat Jollimore,88 Highfield Pk,902-555-0166,pat.jollimore@example.com,basement wiring,"finishing the basement, needs wiring",2026-10-01,,,no quote,Customer went elsewhere
+Q-024,2026-10-02 21:33,text to Tom,Mitch Jollimore,221 Cobble Hill Rd,902-555-0183,,EV charger,EV charger on the driveway side,2026-10-02,2026-10-04,2700,lost,Tom told me; Went with a cheaper quote
+Q-025,2026-10-04 14:02,web form,Brent Corkum,232 Kelpie Ct,902-555-0189,brent.corkum@example.com,outlets and switches,replace switches and add a dimmer,2026-10-04,2026-10-05,400,won,
+Q-026,2026-10-04 16:02,email,Grace O'Brien,227 Marigold Cres,902-555-0196,grace.obrien@example.com,panel upgrade,"old fuse panel, want it replaced",2026-10-05,2026-10-05,3950,won,
+Q-027,2026-10-04 20:33,email,Rosa Jollimore,71 Lantern Hill Rd,902-555-0134,rosa.jollimore@example.com,light fixtures,hang 3 pendant lights over the island,2026-10-06,2026-10-06,550,won,
+Q-028,2026-10-05 13:47,email,Owen Dauphinee,198 Highfield Pk,902-555-0175,owen.dauphinee@example.com,basement wiring,"basement suite, full wiring",2026-10-06,,,no quote,Customer went elsewhere
+Q-029,2026-10-10 20:47,email,Doug Hennigar,32 Kingfisher Way,902-555-0179,doug.hennigar@example.com,heat pump wiring,wiring for a new heat pump,2026-10-11,2026-10-17,1700,lost,"Hired another company, they came out first"
+Q-030,2026-10-11 09:47,phone,Ian Slauenwhite,102 Seacliff Dr,902-555-0124,,outlets and switches,replace switches and add a dimmer,2026-10-11,2026-10-12,600,won,
+Q-031,2026-10-13 21:40,email,Doug Hiltz,31 Fernhill Ave,902-555-0152,doug.hiltz@example.com,pot lights,pot lights in the living room,2026-10-14,,,no quote,Customer went elsewhere
+Q-032,2026-10-14 19:12,web form,Lena Fraser,51 Osprey Lane,902-555-0138,lena.fraser@example.com,EV charger,"level 2 EV charger, new Tesla",2026-10-15,2026-10-23,2650,lost,Hired someone else Oct 22
+Q-033,2026-10-16 16:55,email,Grace Delaney,28 Kelpie Ct,902-555-0186,grace.delaney@example.com,EV charger,level 2 EV charger in the garage,2026-10-17,2026-10-25,2050,lost,No reply after the quote
+Q-034,2026-10-16 19:33,text to Tom,Nolan Publicover,65 Cormorant Way,902-555-0146,,outlets and switches,replace switches and add a dimmer,2026-10-16,2026-10-25,350,lost,"Tom told me; Hired another company, they came out first"
+Q-035,2026-10-16 21:14,web form,Alan LeBlanc,231 Cormorant Way,902-555-0162,alan.leblanc@example.com,hot tub hookup,hot tub hookup on the deck,2026-10-17,2026-10-25,1600,won,
+Q-036,2026-10-17 21:09,web form,Lorna Isenor,13 Lantern Hill Rd,902-555-0143,lorna.isenor@example.com,pot lights,"6 pot lights, basement rec room",2026-10-18,,,no quote,Customer went elsewhere
+Q-037,2026-10-18 08:40,web form,Ian Publicover,170 Osprey Lane,902-555-0168,ian.publicover@example.com,troubleshooting,half the outlets in a room stopped working,2026-10-20,2026-11-01,400,lost,Already hired someone
+Q-038,2026-10-18 17:02,email,Liam Young,74 Brackley St,902-555-0128,liam.young@example.com,smoke and CO alarms,hardwired smoke and CO alarms,2026-10-18,,,no quote,Couldn't reach them
+Q-039,2026-10-20 11:55,phone,Joan MacLeod,197 Old Mill Rd,902-555-0198,,light fixtures,new dining room fixture,2026-10-20,,,no quote,Customer went elsewhere
+Q-040,2026-10-21 20:14,web form,Frank Delaney,178 Seacliff Dr,902-555-0174,frank.delaney@example.com,heat pump wiring,circuit for a ducted heat pump,2026-10-22,2026-10-26,3350,lost,Decided to wait till spring
+Q-041,2026-10-25 14:33,phone,Pat Fancy,195 Cormorant Way,902-555-0140,,EV charger,EV charger on the driveway side,2026-10-26,2026-10-26,2100,won,
+Q-042,2026-10-31 13:33,text to Tom,Quinn Veinot,166 Osprey Lane,902-555-0165,,pot lights,pot lights in the living room,2026-10-31,,,no quote,Couldn't reach them
+Q-043,2026-11-02 10:02,email,Vera Jollimore,3 Bayview Terr,902-555-0170,vera.jollimore@example.com,hot tub hookup,hot tub hookup on the deck,2026-11-03,2026-11-08,1400,lost,Went with someone faster
+Q-044,2026-11-03 08:09,text to Tom,Umar Jollimore,97 Thistle Ct,902-555-0135,,pot lights,pot lights in the living room,2026-11-03,2026-11-15,2100,won,Tom told me
+Q-045,2026-11-03 08:40,web form,Olive Fader,52 Fernhill Ave,902-555-0130,olive.fader@example.com,pot lights,8 pot lights in the kitchen,2026-11-03,2026-11-08,1450,won,
+Q-046,2026-11-04 18:55,email,Holly LeBlanc,65 Highfield Pk,902-555-0158,holly.leblanc@example.com,pot lights,pot lights in the living room,2026-11-04,2026-11-08,1550,won,
+Q-047,2026-11-04 19:55,phone,Cheryl Corkum,100 Seacliff Dr,902-555-0187,,panel upgrade,100A to 200A panel upgrade,2026-11-04,2026-11-16,3650,won,
+Q-048,2026-11-05 16:55,phone,Bev Ernst,49 Kelpie Ct,902-555-0137,,light fixtures,exterior lights by the garage,2026-11-05,2026-11-08,500,lost,Decided to wait till spring
+Q-049,2026-11-06 10:41,web form,Hamid Rahimi,27 Birchview Dr,902-555-0192,hamid.rahimi@example.com,heat pump wiring,heat pump wiring and 200A panel upgrade,2026-11-06,2026-11-15,14200,lost,Hired another company. They quoted in 2 days.
+Q-050,2026-11-11 14:05,phone,Corinne Bezanson,112 Cranberry Hill Rd,902-555-0113,,basement wiring,"basement suite, full rewire",2026-11-12,2026-11-22,9800,lost,Already went with someone else by the time the quote went out.
+Q-051,2026-11-12 14:55,web form,Vera Dauphinee,57 Ridgeback Dr,902-555-0110,vera.dauphinee@example.com,troubleshooting,breaker keeps tripping,2026-11-12,2026-11-22,450,lost,Already hired someone
+Q-052,2026-11-12 15:02,phone,Alan Ernst,12 Seacliff Dr,902-555-0176,,outlets and switches,2 outdoor outlets,2026-11-14,2026-11-15,650,won,
+Q-053,2026-11-14 13:33,web form,Erin Fader,174 Wrenfield St,902-555-0191,erin.fader@example.com,pot lights,"6 pot lights, basement rec room",2026-11-14,2026-11-22,2350,lost,Went with someone faster
+Q-054,2026-11-15 08:33,web form,Erin Hennigar,156 Old Mill Rd,902-555-0157,erin.hennigar@example.com,EV charger,level 2 EV charger in the garage,2026-11-16,2026-11-22,2800,won,
+Q-055,2026-11-15 11:55,email,Quinn Uhlman,127 Seacliff Dr,902-555-0132,quinn.uhlman@example.com,heat pump wiring,wiring for a new heat pump,2026-11-15,2026-11-22,4400,waiting,No answer yet
+Q-056,2026-11-15 12:21,phone,Carla Uhlman,169 Wrenfield St,902-555-0144,,generator hookup,transfer switch for a generator,2026-11-15,2026-11-23,2900,waiting,No answer yet
+Q-057,2026-11-15 19:02,phone,Nadine MacLeod,180 Ferncliff Dr,902-555-0133,,hot tub hookup,hot tub hookup on the deck,2026-11-15,2026-11-22,1850,won,
+Q-058,2026-11-15 21:33,web form,Cheryl Hiltz,163 Fernhill Ave,902-555-0155,cheryl.hiltz@example.com,basement wiring,"finishing the basement, needs wiring",2026-11-15,2026-11-22,3350,waiting,No answer yet
+Q-059,2026-11-16 09:20,email,Tanya Rafuse,88 Sumac Lane,902-555-0173,tanya.rafuse@example.com,pot lights,6 pot lights in the hallway and kitchen,2026-11-17,,,waiting for quote,
+Q-060,2026-11-16 11:55,text to Tom,Umar Grant,175 Kingfisher Way,902-555-0115,,heat pump wiring,circuit for a ducted heat pump,2026-11-16,2026-11-22,2300,waiting,Tom told me; No answer yet
+Q-061,2026-11-16 17:14,web form,Lorna Theriault,174 Marigold Cres,902-555-0153,lorna.theriault@example.com,troubleshooting,half the outlets in a room stopped working,2026-11-17,2026-11-22,450,waiting,No answer yet
+Q-062,2026-11-16 19:14,web form,Yusuf Gillis,156 Highfield Pk,902-555-0127,yusuf.gillis@example.com,outlets and switches,2 outdoor outlets,2026-11-18,2026-11-22,300,lost,No reply after the quote
+Q-063,2026-11-17 20:33,text to Tom,Liam Chiasson,17 Ridgeback Dr,902-555-0125,,smoke and CO alarms,hardwired smoke and CO alarms,2026-11-17,2026-11-23,950,waiting,Tom told me; No answer yet
+Q-064,2026-11-19 13:02,phone,Glenn Corkum,14 Kelpie Ct,902-555-0169,,outlets and switches,2 outdoor outlets and a GFCI,2026-11-19,,,waiting for quote,
+Q-065,2026-11-19 13:47,web form,Karen Zwicker,223 Ridgeback Dr,902-555-0111,karen.zwicker@example.com,smoke and CO alarms,hardwired smoke and CO alarms,2026-11-20,2026-11-22,900,lost,Went with someone else
+Q-066,2026-11-19 16:14,email,Holly Young,150 Kingfisher Way,902-555-0194,holly.young@example.com,light fixtures,exterior lights by the garage,2026-11-19,2026-11-29,350,won,
+Q-067,2026-11-21 08:40,web form,Elaine Ernst,198 Brackley St,902-555-0171,elaine.ernst@example.com,heat pump wiring,wiring for a new heat pump,2026-11-21,2026-11-23,3000,waiting,No answer yet
+Q-068,2026-11-21 19:47,phone,Elaine Young,174 Spruceholm Ave,902-555-0118,,panel upgrade,"old fuse panel, want it replaced",2026-11-23,2026-11-29,3750,won,
+Q-069,2026-11-22 08:21,email,Jamal Grant,206 Osprey Lane,902-555-0151,jamal.grant@example.com,pot lights,8 pot lights in the kitchen,2026-11-24,2026-11-30,1700,waiting,No answer yet
+Q-070,2026-11-22 17:47,web form,Lorna Publicover,211 Seacliff Dr,902-555-0167,lorna.publicover@example.com,EV charger,level 2 EV charger in the garage,2026-11-23,2026-11-29,3050,waiting,No answer yet
+Q-071,2026-11-23 13:55,phone,Lorna Veinot,82 Fernhill Ave,902-555-0145,,hot tub hookup,hot tub hookup on the deck,2026-11-23,2026-11-27,2000,won,
+Q-072,2026-11-23 20:47,web form,Priya Nair,8 Larkspur Lane,902-555-0154,priya.nair@example.com,panel upgrade,"100A panel, want 200A, adding a heat pump in spring",,,,waiting for quote,
+Q-073,2026-11-24 10:02,text to Tom,Owen Corkum,74 Sumac Lane,902-555-0160,,hot tub hookup,hot tub hookup on the deck,2026-11-24,2026-11-29,1300,waiting,Tom told me; No answer yet
+Q-074,2026-11-25 10:14,phone,Brent Mosher,217 Marigold Cres,902-555-0178,,EV charger,level 2 EV charger in the garage,2026-11-26,2026-11-29,2350,waiting,No answer yet
+Q-075,2026-11-25 11:15,email,Owen Hiltz,203 Ferncliff Dr,902-555-0139,owen.hiltz@example.com,light fixtures,3 pendant lights over the island,2026-11-26,,,waiting for quote,
+Q-076,2026-11-25 17:21,web form,Zoe Uhlman,35 Ridgeback Dr,902-555-0136,zoe.uhlman@example.com,pot lights,pot lights in the living room,2026-11-27,2026-11-29,2200,lost,Decided to wait till spring
+Q-077,2026-11-26 10:55,text to Tom,Sean Mosher,28 Ferncliff Dr,902-555-0195,,heat pump wiring,wiring for a new heat pump,2026-11-26,2026-11-29,1700,lost,Tom told me; Went with someone else
+Q-078,2026-11-27 10:30,phone,Lorna Veinot,9 Brackley St,902-555-0123,,smoke and CO alarms,hardwired smoke and CO alarms,2026-11-27,,,waiting for quote,
+Q-079,2026-11-27 10:47,web form,Cheryl Wambolt,108 Cobble Hill Rd,902-555-0190,cheryl.wambolt@example.com,troubleshooting,half the outlets in a room stopped working,2026-11-27,2026-11-30,350,waiting,No answer yet
+Q-080,2026-11-28 08:14,web form,Zoe MacLeod,172 Marigold Cres,902-555-0150,zoe.macleod@example.com,heat pump wiring,circuit for a ducted heat pump,2026-11-28,2026-11-29,4200,lost,Went with a cheaper quote
+Q-081,2026-11-30 18:04,web form,Doug Zwicker,61 Thistle Ct,902-555-0156,doug.zwicker@example.com,hot tub hookup,hot tub hookup on the back deck,2026-12-01,,,waiting for quote,
+Q-082,2026-12-01 09:48,phone,Cheryl Publicover,17 Wrenfield St,902-555-0199,,troubleshooting,breaker keeps tripping in the kitchen,2026-12-01,,,waiting for quote,
+Q-083,2026-12-02 15:26,web form,Ian Theriault,63 Grove St,902-555-0147,ian.theriault@example.com,heat pump wiring,"wiring for a new ducted heat pump, install booked for January",2026-12-03,,,waiting for quote,
+Q-084,2026-12-03 12:10,email,Joan Delaney,40 Old Mill Rd,902-555-0122,joan.delaney@example.com,outlets and switches,outlet for an induction stove,2026-12-04,,,waiting for quote,
