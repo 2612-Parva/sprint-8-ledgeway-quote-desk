@@ -70,6 +70,8 @@ const state = {
   statusFilter: "attention",
   selectedId: null,
   lookupResult: null,
+  lookupId: null,
+  searchTimer: null,
   toastTimer: null,
 };
 
@@ -774,8 +776,38 @@ function renderTom() {
     </div>`);
 }
 
+
+function lookupTone(quote) {
+  const status = normalizeText(quote.status).toLowerCase();
+  if (status === "lost" || status === "no quote") return "danger";
+  if (normalizeText(quote.quote_sent) || status === "won") return "ok";
+  return "blue";
+}
+
+function lookupStatusText(quote) {
+  const status = normalizeText(quote.status).toLowerCase();
+  if (status === "won") {
+    return `Job won${normalizeText(quote.quote_amount) ? ` at ${money(quote.quote_amount)}` : ""}${normalizeText(quote.quote_sent) ? ` · quote sent ${formatShortDate(quote.quote_sent)}` : ""}.`;
+  }
+  if (status === "lost") {
+    return `This request was lost${normalizeText(quote.quote_sent) ? ` after a quote sent ${formatShortDate(quote.quote_sent)}` : ""}.`;
+  }
+  if (status === "no quote") {
+    return "No quote went out for this request.";
+  }
+  if (normalizeText(quote.quote_sent)) {
+    return `Quote ${money(quote.quote_amount)} sent ${formatShortDate(quote.quote_sent)}.`;
+  }
+  if (normalizeText(quote.tom_plan_date)) {
+    return `Still waiting on a number. Tom plans to get to it by ${formatShortDate(quote.tom_plan_date)}.`;
+  }
+  return "Still waiting on a number. No day promised yet.";
+}
+
 function renderCustomer() {
-  const result = state.lookupResult;
+  const result = state.lookupId
+    ? state.quotes.find((quote) => quote.id === state.lookupId) || state.lookupResult
+    : state.lookupResult;
   renderShell(`
     <div class="grid-2">
       <section class="panel panel-pad">
@@ -817,18 +849,10 @@ function renderCustomer() {
             result?._message
               ? `<div class="notice ${result._error ? "danger" : "blue"}">${escapeHtml(result._message)}</div>`
               : result
-                ? `<div class="notice ${normalizeText(result.quote_sent) ? "ok" : "blue"}">
+                ? `<div class="notice ${lookupTone(result)}">
                 <strong>${escapeHtml(result.customer)}</strong> · ${escapeHtml(result.address)}<br />
                 ${escapeHtml(result.job)}<br /><br />
-                ${
-                  normalizeText(result.quote_sent)
-                    ? `Quote ${escapeHtml(money(result.quote_amount))} sent ${escapeHtml(formatShortDate(result.quote_sent))}.`
-                    : `Still waiting on a number.${
-                        normalizeText(result.tom_plan_date)
-                          ? ` Tom plans to get to it by ${escapeHtml(formatShortDate(result.tom_plan_date))}.`
-                          : " No day promised yet."
-                      }`
-                }
+                ${escapeHtml(lookupStatusText(result))}
                 ${
                   normalizeText(result.customer_promise)
                     ? `<br />Promise on file: ${escapeHtml(result.customer_promise)}`
@@ -874,7 +898,12 @@ function bindShellEvents() {
   document.querySelectorAll("[data-input]").forEach((input) => {
     input.addEventListener("input", () => {
       state[input.getAttribute("data-input")] = input.value;
-      if (input.tagName === "SELECT") renderApp();
+      if (input.tagName === "SELECT") {
+        renderApp();
+        return;
+      }
+      clearTimeout(state.searchTimer);
+      state.searchTimer = setTimeout(() => renderApp(), 180);
     });
     input.addEventListener("change", () => {
       state[input.getAttribute("data-input")] = input.value;
@@ -1211,6 +1240,9 @@ function openQuoteEditor(id) {
       if (updated.tom_plan_date && daysBetween(updated.received, updated.tom_plan_date) < 0) {
         throw new Error("Tom plan day cannot be before the request was received.");
       }
+      if (normalizeText(updated.tom_plan_date) && !normalizeText(updated.tom_has_it)) {
+        updated.tom_has_it = "yes";
+      }
       await saveQuote(updated);
       closeModal();
       showToast("Saved", updated.id);
@@ -1262,6 +1294,7 @@ function onCustomerLookup(event) {
   const digits = phoneDigits(query);
   const isPhoneQuery = !/[a-z]/i.test(query);
   if ((isPhoneQuery && digits.length !== 10) || (!isPhoneQuery && query.length < 5)) {
+    state.lookupId = null;
     state.lookupResult = {
       _error: true,
       _message: "Enter the full 10-digit phone number or the exact street address.",
@@ -1274,16 +1307,19 @@ function onCustomerLookup(event) {
       ? phoneDigits(quote.phone) === digits
       : comparableText(quote.address) === comparableText(query)
   );
-  state.lookupResult =
-    matches.length === 1
-      ? matches[0]
-      : {
-          _error: true,
-          _message:
-            matches.length > 1
-              ? "More than one request matches. Use the full phone number."
-              : "No request matched that full phone number or exact address.",
-        };
+  if (matches.length === 1) {
+    state.lookupId = matches[0].id;
+    state.lookupResult = matches[0];
+  } else {
+    state.lookupId = null;
+    state.lookupResult = {
+      _error: true,
+      _message:
+        matches.length > 1
+          ? "More than one request matches. Use the full phone number."
+          : "No request matched that full phone number or exact address.",
+    };
+  }
   state.formDirty = false;
   renderApp();
 }

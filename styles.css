@@ -551,6 +551,13 @@ textarea {
   resize: vertical;
 }
 
+.table-wrap td,
+.panel,
+.notice,
+.modal-body {
+  overflow-wrap: anywhere;
+}
+
 .notice {
   padding: 12px 14px;
   border-radius: 12px;
