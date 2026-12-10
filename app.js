@@ -561,6 +561,11 @@ function renderShell(content) {
           <div class="topbar-actions">
             ${state.canEdit ? "" : `<span class="access-pill">Read only</span>`}
             ${
+              state.canEdit && state.activeView === "overview"
+                ? `<button class="button secondary" type="button" data-action="reset">Restore practice baseline</button>`
+                : ""
+            }
+            ${
               state.canEdit && state.quotes.length === 0
                 ? `<button class="button copper" type="button" data-action="seed">Load Wes sheet seed</button>`
                 : ""
@@ -601,48 +606,35 @@ function renderOverview() {
       <div class="panel metric"><span>Chasing</span><strong>${m.chasing}</strong><em>Customer called back</em></div>
       <div class="panel metric"><span>Timing problems</span><strong>${m.noPlan + m.missedPlan}</strong><em>${m.noPlan} missing · ${m.missedPlan} missed</em></div>
     </div>
-    <div class="grid-2">
-      <section class="panel panel-pad">
-        <h2>Stuck before spring</h2>
-        <p>Oldest waiting and chase jobs. Target: drafted and sent in about two days.</p>
-        <div class="table-wrap" style="margin-top:12px">
-          <table>
-            <thead><tr><th>Request</th><th>Wait</th><th>Tom</th><th>Status</th></tr></thead>
-            <tbody>
-              ${
-                stuck.length
-                  ? stuck
-                      .map(
-                        (q) => `<tr>
-                    <td><strong>${escapeHtml(q.customer)}</strong><br /><span>${escapeHtml(q.address)}</span><br /><span>${escapeHtml(q.job)}</span></td>
-                    <td>${daysBetween(q.received) ?? "—"}d<br /><span>${escapeHtml(formatShortDate(q.received))}</span></td>
-                    <td>${normalizeText(q.tom_has_it) ? "Has it" : "Not on Tom"}<br /><span>${
-                      normalizeText(q.tom_plan_date)
-                        ? `${isPlanOverdue(q) ? "Missed " : ""}${formatShortDate(q.tom_plan_date)}`
-                        : "No plan day"
-                    }</span></td>
-                    <td>${statusBadge(q)}</td>
-                  </tr>`
-                      )
-                      .join("")
-                  : `<tr><td colspan="4">No waiting quotes in the shared database yet.</td></tr>`
-              }
-            </tbody>
-          </table>
-        </div>
-      </section>
-      ${
-        state.canEdit
-          ? `<section class="panel panel-pad stack">
-        <h2>Practice data</h2>
-        <p>Use this before Friday if practice saves changed the shared demo.</p>
-        <div class="row-actions" style="margin-top:12px">
-          <button class="button secondary" type="button" data-action="reset">Restore practice baseline</button>
-        </div>
-      </section>`
-          : ""
-      }
-    </div>`);
+    <section class="panel panel-pad">
+      <h2>Stuck before spring</h2>
+      <p>Oldest waiting and chase jobs. Target: drafted and sent in about two days.</p>
+      <div class="table-wrap" style="margin-top:12px">
+        <table>
+          <thead><tr><th>Request</th><th>Wait</th><th>Tom</th><th>Status</th></tr></thead>
+          <tbody>
+            ${
+              stuck.length
+                ? stuck
+                    .map(
+                      (q) => `<tr>
+                  <td><strong>${escapeHtml(q.customer)}</strong><br /><span>${escapeHtml(q.address)}</span><br /><span>${escapeHtml(q.job)}</span></td>
+                  <td>${daysBetween(q.received) ?? "—"}d<br /><span>${escapeHtml(formatShortDate(q.received))}</span></td>
+                  <td>${normalizeText(q.tom_has_it) ? "Has it" : "Not on Tom"}<br /><span>${
+                    normalizeText(q.tom_plan_date)
+                      ? `${isPlanOverdue(q) ? "Missed " : ""}${formatShortDate(q.tom_plan_date)}`
+                      : "No plan day"
+                  }</span></td>
+                  <td>${statusBadge(q)}</td>
+                </tr>`
+                    )
+                    .join("")
+                : `<tr><td colspan="4">No waiting quotes in the shared database yet.</td></tr>`
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>`);
 }
 
 function renderWes() {

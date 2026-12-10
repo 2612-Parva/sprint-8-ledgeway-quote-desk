@@ -311,6 +311,12 @@ p {
   flex-wrap: wrap;
   gap: 8px;
   align-items: center;
+  flex-shrink: 0;
+  align-self: flex-start;
+}
+
+.topbar-actions .button {
+  white-space: nowrap;
 }
 
 .eyebrow {
