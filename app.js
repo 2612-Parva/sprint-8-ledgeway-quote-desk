@@ -600,7 +600,7 @@ function renderWes() {
 
 function renderTom() {
   const pile = state.quotes
-    .filter((q) => isWaiting(q) || !normalizeText(q.quote_sent))
+    .filter(isWaiting)
     .filter((q) => normalizeText(q.status).toLowerCase() !== "won" && normalizeText(q.status).toLowerCase() !== "lost")
     .sort((a, b) => String(a.received).localeCompare(String(b.received)));
   renderShell(`
