@@ -845,12 +845,16 @@ function openDraftModal(id) {
   const quote = findQuote(id);
   if (!quote) return;
   if (!state.canEdit) return showToast("Private link required");
+  const inferredQuantity = Number(normalizeText(quote.job).match(/\b(\d+)\b/)?.[1]) || 1;
   openModal(`
     <div class="modal">
       <div class="modal-head"><h2>Draft + mark sent</h2><button class="small-button secondary" type="button" data-close>Close</button></div>
       <div class="modal-body stack">
         <div><strong>${escapeHtml(quote.address)}</strong><br />${escapeHtml(quote.job)} · ${escapeHtml(quote.customer)}</div>
         <div>${PRICE_HELPERS.map((p) => `<button class="price-chip" type="button" data-price="${p.each}">${escapeHtml(p.label)} · $${p.each}</button>`).join("")}</div>
+        <label>Quantity
+          <input id="draft-quantity" inputmode="numeric" min="1" type="number" value="${inferredQuantity}" />
+        </label>
         <label>Amount ($)
           <input id="draft-amount" inputmode="decimal" value="${escapeHtml(quote.quote_amount || "")}" />
         </label>
@@ -870,7 +874,8 @@ function openDraftModal(id) {
   document.querySelectorAll("[data-close]").forEach((el) => el.addEventListener("click", closeModal));
   document.querySelectorAll("[data-price]").forEach((chip) => {
     chip.addEventListener("click", () => {
-      document.querySelector("#draft-amount").value = chip.getAttribute("data-price");
+      const quantity = Math.max(1, Number(document.querySelector("#draft-quantity").value) || 1);
+      document.querySelector("#draft-amount").value = Number(chip.getAttribute("data-price")) * quantity;
     });
   });
   document.querySelector("#save-draft")?.addEventListener("click", async () => {
